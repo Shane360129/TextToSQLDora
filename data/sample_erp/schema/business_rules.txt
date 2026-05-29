@@ -1,0 +1,21 @@
+Rules:
+1. isDeleted views: isDeleted='N' header, +dtlIsDeleted='N' detail (if exists).
+2. No-isDeleted views (Inventory/Product): NEVER add isDeleted. saleStatus: 0/1/2/3. Sellable=IN('0','1'). Non-sellable=IN('2','3').
+3. Supplier: isStopped='N'. SELECT vendId (not vendSeq). Filter by city: vendCity=N'X' (NOT vendAddr LIKE).
+4. SUM/AVG header amount: SELECT SUM(amount) FROM (SELECT DISTINCT xxxId, amount ...) sub.
+5. NEVER SUM(DISTINCT) or AVG(DISTINCT); use subquery dedup.
+6. Count rule: count DISTINCT orders/transactions = COUNT(DISTINCT xxxId); count detail items inside a single order (e.g. 'how many detail items in receivable order NNNN') = COUNT(*) WHERE xxxId='NNNN'.
+7. Date: LEFT(xxxId,8)='YYYYMMDD'. Only isDeleted views.
+8. T-SQL: TOP N not LIMIT. N'str' for Chinese.
+9. Deposit: expiryDate>GETDATE() for active. amount>0=deposit, amount<0=consumption, SUM(amount)=balance.
+10. BundleItem: prodId=main combo, subProdId=sub. Sub-product attributes (subStdPrice/subStdCost/subQty/subUnitName/subIsTax) filter by subProdName=N'X' OR subProdId=NNN. Combo attributes filter by prodName=N'X' OR prodId=NNN. "Is X part of any combo" = SELECT DISTINCT prodName WHERE subProdName=N'X'. NEVER route sub-product queries to V_Product. V_BundleItem has NO dtlIsDeleted column — never add it.
+11. Output full SQL starting with SELECT/WITH. Always use SAMPLE_ERP.dbo.<View> prefix.
+12. Never use SELECT *; enumerate specific columns.
+13. Stock columns: V_Inventory.qty = per-warehouse stock; V_Inventory.totalQty = product-level total (repeated across rows of same prodId); V_Product.totalQty = product-master total. "Stock value" queries always use V_Inventory.qty * avgCost (NOT totalQty * avgCost, which double-counts across warehouses). "Total stock count from supplier" (no monetary) = SUM(totalQty) FROM V_Product.
+14. Cross-view subquery: each view's isDeleted obligation is independent — main query (e.g. V_SalesOrder) takes its own isDeleted='N'; subquery on V_Product/V_Inventory (no-isDeleted views) does NOT add isDeleted. Example: SELECT SUM(detailAmt) FROM V_SalesOrder WHERE prodName IN (SELECT DISTINCT prodName FROM V_Product WHERE vendName=N'X') AND isDeleted='N'.
+15. V_PurchaseOrder projection rules:
+    (a) Header-level (list multiple purchase orders, e.g. 'list purchases from vendor X', 'show purchase orders between dates'): 9 cols canonical = purchaseId, purchaseDate, vendName, prodName, qty, stdPrice, detailAmt, amtTotal, whName.
+    (b) Detail-level (line items inside a single order, e.g. 'list items in purchase \'NNN\'', 'show product details for purchase \'NNN\''): 4 cols = prodName, qty, stdPrice, detailAmt; WHERE purchaseId=NNN.
+    (c) Vendor-contact subset for a specific purchase: SELECT DISTINCT vendName, vendPhone, contactPhone WHERE purchaseId=NNN.
+    (d) Aggregation queries (SUM/COUNT/AVG): use proper subquery dedup per Rule 4.
+16. V_Transfer warehouse filter uses srcWhName= (source) / destWhName= (destination). NEVER invent column names like transferFromName.
