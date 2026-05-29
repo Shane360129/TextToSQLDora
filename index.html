@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>消費級 GPU 上的 Text-to-SQL 微調 — 成果展示</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="badge" id="orgBadge"></div>
+    <h1 id="title"></h1>
+    <p class="subtitle" id="subtitle"></p>
+    <p class="byline" id="byline"></p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- KPI -->
+  <section class="kpis" id="kpis"></section>
+
+  <!-- 五模式 EX -->
+  <section class="card">
+    <h2>推論時提示模式消融（五模式 EX 對照）</h2>
+    <p class="muted">三 in-distribution 模式呈嚴格單調逆趨勢：提示詞越長、EX 反降，支持資料結構與業務規則內化進權重之路徑；<span class="ood-tag">schema</span> 為分布外（OOD）控制組。</p>
+    <div id="modeBars" class="bars"></div>
+  </section>
+
+  <!-- 逐檢視表 / 逐難度 -->
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <h2>逐檢視表 EX</h2>
+        <select id="viewModeSel" class="sel"></select>
+      </div>
+      <div id="viewBars" class="bars compact"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>逐難度 EX</h2>
+        <select id="diffModeSel" class="sel"></select>
+      </div>
+      <div id="diffBars" class="bars compact"></div>
+    </div>
+  </section>
+
+  <!-- 互動案例瀏覽器 -->
+  <section class="card">
+    <h2>互動案例瀏覽器 <span class="muted small">（header 模式 · 2,052 題實測，非即時推論）</span></h2>
+    <div class="filters">
+      <input type="search" id="q" placeholder="搜尋問句或 SQL 關鍵字…">
+      <select id="fView" class="sel"></select>
+      <select id="fDiff" class="sel"></select>
+      <select id="fRes" class="sel">
+        <option value="all">全部</option>
+        <option value="ok">僅正確 (EX✓)</option>
+        <option value="bad">僅錯誤 (EX✗)</option>
+      </select>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="browser">
+      <div class="tablewrap">
+        <table id="tbl"><thead><tr><th>#</th><th>檢視表</th><th>難度</th><th>EX</th><th>問句</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <aside class="detail" id="detail"><p class="muted">← 點選左側任一題，查看標準答案與模型實際輸出之對照。</p></aside>
+    </div>
+  </section>
+
+  <!-- 方法摘要 -->
+  <section class="card">
+    <h2>方法摘要</h2>
+    <p id="method" class="method"></p>
+    <div class="pipeline">
+      <div class="stage"><b>E1</b><span>HEADER + FULL_SCHEMA + BUSINESS_RULES</span><em>max_seq 2304</em></div>
+      <div class="arrow">→</div>
+      <div class="stage"><b>E2</b><span>HEADER + BUSINESS_RULES</span><em>max_seq 1152</em></div>
+      <div class="arrow">→</div>
+      <div class="stage"><b>E3</b><span>HEADER（裸提示詞＝推論格式）</span><em>max_seq 384</em></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p id="footAuthor"></p>
+    <p class="muted small">本頁為論文 v2 主結果之互動展示：所有數字與模型輸出均取自實際評估紀錄（執行準確率 EX 於 SQL Server 實測），<b>非即時推論</b>。即時推論需 GPU、模型權重與資料庫。</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
